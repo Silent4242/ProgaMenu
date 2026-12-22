@@ -1,0 +1,266 @@
+program Simpson;
+uses CRT,LazUTF8;
+const
+  koren=-1.5961;
+var
+  menuP: array[1..7] of string = (
+  '1.Ввод пределов интегрирования',
+  '2.Ввод шага интегрирования',
+  '3.Вывод информации о функции и корне',
+  '4.Численный расчет(Метод Симпсона)',
+  '5.Расчет точного значания',
+  '6.Оценка абсолютной и относительной погрешности',
+  '7.Выход из программы');
+  predel_A,predel_B,Shag_H,Priblizhenoe: Real;
+  punkt,i,Kolvo_N: integer;
+  Tochnoe_Znachenie: Real;
+  Abs_Pogr, Otn_Pogr: Real;
+  Key: char;
+  procedure Pogreshnost(Tochnoe_Znachenie,Priblizhenoe: Real; var Abs_Pogr,Otn_Pogr: Real);
+  begin
+    Abs_Pogr:=Abs(Tochnoe_Znachenie-Priblizhenoe);
+    if Tochnoe_Znachenie <>0 then
+    Otn_Pogr:=(Abs_Pogr/Abs(Tochnoe_Znachenie))*100
+    else
+    Otn_Pogr:=0;
+  end;
+  function SafeInput(TextZaprosa: string): Real;
+  var
+    S: string;
+    Code: Integer;
+    Chislo: Real;
+  begin
+    repeat
+      Write(UTF8ToConsole(TextZaprosa));
+      ReadLn(S);
+      Val(S, Chislo, Code);
+      if Code <> 0 then
+      begin
+        TextColor(Red);
+        WriteLn(UTF8ToConsole('ОШИБКА: Нужно ввести число! Попробуйте снова.'));
+        TextColor(White);
+      end;
+    until Code=0;
+    SafeInput:=Chislo;
+  end;
+function F(x:Real):Real;
+begin
+  F:=2*x*x*x-2*x*x-2*x+10;
+end;
+function F_pervoobraznaya(x:Real):Real;
+begin
+  F_pervoobraznaya:=0.5*x*x*x*x-(2.0/3.0)*x*x*x-x*x+10*x;
+end;
+function Metod(a,b:Real; n:integer): Real;
+var
+  h,summa,x:Real;
+  i:integer;
+begin
+  h:=(b-a)/n;
+  summa:=F(a)+F(b);
+  for i:=1 to n-1 do
+  begin
+    x:=a+i*h;
+    if (i mod 2)=0 then summa:=summa+2*F(x)
+    else summa:=summa+4*F(x);
+  end;
+  Metod:=summa*h/3;
+end;
+begin
+  punkt:=1;
+  predel_A:=0;
+  predel_B:=0;
+  Shag_H:=0;
+  while True do
+begin
+  ClrScr;
+  for i:=1 to 7 do
+  begin
+    if i=punkt then
+    begin
+      TextColor(Yellow);
+    end
+    else
+    begin
+      TextColor(White);
+    end;
+    writeln(UTF8ToConsole(menuP[i]));
+  end;
+  Key:=ReadKey;
+  if Key=#0 then
+  begin
+    Key:=ReadKey;
+    if Key=#72 then
+    begin
+      if punkt>1 then punkt:=punkt-1;
+    end;
+    if Key=#80 then
+    begin
+      if punkt<7 then punkt:=punkt+1;
+    end;
+  end
+  else if Key=#13 then
+  begin
+   case punkt of
+   1:begin
+     ClrScr;
+      TextColor(Green);
+      writeln(UTF8ToConsole('Предел A='),predel_A:0:2);
+      writeln(UTF8ToConsole('Предел B='), predel_B:0:2);
+      TextColor(White);
+      writeln(UTF8ToConsole('Если хотите ввести новые данные нажмите ПРОБЕЛ или любую клавишу, чтобы выйти'));
+      Key:=ReadKey;
+      if Key=#32 then
+      begin
+       ClrScr;
+       writeln(UTF8ToConsole('Введите новые значания'));
+       repeat
+         predel_A:=SafeInput('Предел A:');
+         predel_B:=SafeInput('Предел B:');
+         if predel_A>=predel_B then
+         begin
+          TextColor(Red);
+          writeln(UTF8ToConsole('Предел A должен быть меньше предела B'));
+          TextColor(white);
+         end;
+       until predel_A<predel_B;
+       writeln(UTF8ToConsole('Значения обновлены, нажмите любую клавишу для выхода'));
+       ReadKey;
+      end;
+     end;
+ 2: begin
+     ClrScr;
+     WriteLn(UTF8ToConsole('ВВОД ШАГА'));
+     if (predel_A = 0) and (predel_B = 0) then
+       WriteLn(UTF8ToConsole('ОШИБКА: Сначала введите пределы (пункт 1)!'))
+     else
+     begin
+       WriteLn(UTF8ToConsole('Текущий шаг: '), Shag_H:0:4, ' (N = ', Kolvo_N, ')');
+       WriteLn(UTF8ToConsole('Нажмите ПРОБЕЛ для изменения или другую клавишу для выхода.'));
+       if ReadKey = #32 then
+       begin
+         ClrScr;
+         repeat
+           Shag_H := SafeInput('Введите новый шаг (h > 0): ');
+           if Shag_H <= 0 then
+             WriteLn(UTF8ToConsole('ОШИБКА: Шаг должен быть больше нуля!'));
+         until Shag_H > 0;
+         Kolvo_N := Round((predel_B - predel_A) / Shag_H);
+         if Kolvo_N < 2 then Kolvo_N := 2
+         else if (Kolvo_N mod 2) <> 0 then Kolvo_N := Kolvo_N + 1;
+         TextColor(Green);
+         WriteLn(UTF8ToConsole('Шаг сохранен! Количество кусков (N) = '), Kolvo_N);
+         TextColor(White);
+       end;
+     end;
+     WriteLn(UTF8ToConsole('Нажмите любую клавишу для выхода'));
+     ReadKey;
+   end;
+   3:begin
+       ClrScr;
+       writeln(UTF8ToConsole('Задана функция:'));
+       writeln('f(x)=2*x^3-2*x^2-2*x+10');
+       writeln(UTF8ToConsole('Требуется найти площадь фигуры, ограниченной этой кривой и осью OX'));
+       writeln(UTF8ToConsole('График пересекает ось OX в точке x='), koren:0:4);
+       writeln(UTF8ToConsole('Нажмите любую кнопку для выхода'));
+       ReadKey;
+     end;
+   4:begin
+     ClrScr;
+     writeln(UTF8ToConsole('МЕТОД СИМПСОНА'));
+     if (predel_A=0) and (predel_B=0) then
+     begin
+       writeln(UTF8ToConsole('Ошибка (сначала введите пределы в пункте 1)'));
+     end
+     else if Shag_H <= 0 then
+     begin
+       writeln(UTF8ToConsole('Ошибка (сначала введите шаг в пункте 2)'));
+     end
+     else
+     begin
+       Kolvo_N := round((predel_B - predel_A) / Shag_H);
+       if (Kolvo_N mod 2) <> 0 then Kolvo_N := Kolvo_N + 1;
+       if Kolvo_N = 0 then Kolvo_N := 2;
+       if predel_B <= koren then
+       begin
+         writeln(UTF8ToConsole('График полностью ниже оси OX, площадь = 0'));
+         Priblizhenoe:=0;
+       end
+       else
+       begin
+         if predel_A < koren then
+         begin
+           writeln(UTF8ToConsole('Нижний предел сдвинут до корня (-1.5961)'));
+           Priblizhenoe:=Metod(koren, predel_B, Kolvo_N);
+         end
+         else
+         begin
+           Priblizhenoe:=Metod(predel_A, predel_B, Kolvo_N);
+         end;
+         writeln(UTF8ToConsole('Приближенное значение интеграла:'));
+         TextColor(Green);
+         writeln(Priblizhenoe:0:6);
+         TextColor(White);
+       end;
+     end;
+     ReadKey;
+     end;
+ 5: begin
+     ClrScr;
+     WriteLn(UTF8ToConsole('ТОЧНЫЙ РАСЧЕT'));
+     if (predel_A = 0) and (predel_B = 0) then
+     begin
+       TextColor(Red);
+       WriteLn(UTF8ToConsole('ОШИБКА: Сначала введите пределы (пункт 1)!'));
+       TextColor(White);
+     end
+     else
+     begin
+       if predel_B <= KOREN then
+       begin
+         Tochnoe_Znachenie := 0;
+         WriteLn(UTF8ToConsole('График полностью ниже оси OX. Площадь = 0.'));
+       end
+       else
+       begin
+         if predel_A < KOREN then
+         begin
+           WriteLn(UTF8ToConsole('Внимание: нижний предел сдвинут до корня (x = '), KOREN:0:4, ')');
+           Tochnoe_Znachenie := F_pervoobraznaya(predel_B) - F_pervoobraznaya(KOREN);
+         end
+         else
+         begin
+           Tochnoe_Znachenie := F_pervoobraznaya(predel_B) - F_pervoobraznaya(predel_A);
+         end;
+         WriteLn(UTF8ToConsole('Точное значение интеграла:'));
+         TextColor(Green);
+         WriteLn('   ', Tochnoe_Znachenie:0:6);
+         TextColor(White);
+       end;
+     end;
+     WriteLn(UTF8ToConsole('Нажмите любую клавишу для возврата...'));
+     ReadKey;
+   end;
+   6: begin
+     ClrScr;
+     WriteLn(UTF8ToConsole('ОЦЕНКА ПОГРЕШНОСТИ'));
+     if (Tochnoe_Znachenie = 0) and (Priblizhenoe = 0) then
+     begin
+       TextColor(Red);
+       WriteLn(UTF8ToConsole('ОШИБКА: Сначала выполните расчеты (пункты 4 и 5)!'));
+       TextColor(White);
+     end
+     else
+     begin
+       Pogreshnost(Tochnoe_Znachenie,Priblizhenoe,Abs_Pogr,Otn_Pogr);
+       WriteLn(UTF8ToConsole('Абсолютная погрешность:'), Abs_Pogr:0:6);
+       WriteLn(UTF8ToConsole('Относительная погрешность:'), Otn_Pogr:0:50, '%');
+     end;
+     WriteLn(UTF8ToConsole('Нажмите любую клавишу для возврата...'));
+     ReadKey;
+   end;
+   7:Halt
+   end;
+  end;
+end;
+end.
